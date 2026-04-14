@@ -111,6 +111,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+RAZORPAY_KEY_ID = 'rzp_test_SdMDYSBnzMrysg'
+RAZORPAY_KEY_SECRET = 'PIpF2BTNAF0agLEimWBJIsxL'
+
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/

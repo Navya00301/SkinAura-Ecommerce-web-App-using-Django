@@ -1,0 +1,61 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Success</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+<div class="max-w-4xl mx-auto py-12 px-4">
+
+    <!-- Success Message -->
+    <div class="bg-white p-8 rounded-2xl shadow-lg text-center">
+        <svg class="mx-auto w-16 h-16 text-green-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Payment Successful!</h1>
+        <p class="text-gray-600 mb-6">Thank you for your order, {{ order.full_name }}.</p>
+
+        <p class="text-gray-700 font-medium mb-4">Order ID: <span class="font-bold">{{ order.id }}</span></p>
+        <p class="text-gray-700 font-medium mb-4">Payment ID: <span class="font-bold">{{ order.razorpay_payment_id }}</span></p>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="bg-white mt-8 p-6 rounded-2xl shadow-lg">
+        <h2 class="text-2xl font-semibold mb-4 text-gray-700">Order Summary</h2>
+
+        {% for item in order.orderitem_set.all %}
+        <div class="flex justify-between mb-2 border-b pb-2">
+            <span>{{ item.product.name }} (x{{ item.quantity }})</span>
+            <span>${{ item.price }}</span>
+        </div>
+        {% endfor %}
+
+        <div class="flex justify-between mt-4 font-medium">
+            <span>Delivery</span>
+            <span>$50</span>
+        </div>
+
+        <hr class="my-4 border-gray-300">
+
+        <div class="flex justify-between font-bold text-xl text-gray-800">
+            <span>Grand Total</span>
+            <span>${{ order.total_amount }}</span>
+        </div>
+    </div>
+
+    <!-- Continue Shopping Button -->
+    <div class="text-center mt-8">
+        <a href="{% url 'home' %}" class="bg-indigo-600 text-white py-3 px-6 rounded-xl font-semibold hover:bg-indigo-700 transition">
+            Continue Shopping
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>
