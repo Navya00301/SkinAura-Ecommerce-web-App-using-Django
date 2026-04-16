@@ -166,10 +166,9 @@ body {
                     Add to Cart
                 </button>
 
-                <button type="submit" formaction="#" class="btn-buy">
-                    Buy Now
-                </button>
-            </div>
+      <a href="{% url 'checkout' %}?product_id={{ product.id }}" class="btn-buy">
+    Buy Now
+</a>      </div>
         </form>
     </div>
 

@@ -155,47 +155,142 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from .models import Cart,Cartitem,Order,OrderItem
 
+# @login_required(login_url='login')
+# def checkout(request):
+#     cart=get_object_or_404(Cart, user=request.user)
+#     cart_items=Cartitem.objects.filter(cart=cart)
+
+#     if not cart_items.exists():
+#         return redirect('cart')
+    
+#     total= sum(item.product.price * item.quantity for item in cart_items)
+#     delivery_charge=50
+#     grand_total=total+delivery_charge
+
+
+#     if request.method == "POST":
+#         order=Order.objects.create(
+#                 user=request.user,
+#                 first_name=request.POST.get('first_name'),
+#                 last_name=request.POST.get('last_name'),
+#                 Street_address=request.POST.get('street_address'),
+#                 city=request.POST.get('city'),
+#                 state=request.POST.get('state'),
+#                 zip_code=request.POST.get('zip_code'),
+#                 country=request.POST.get('country'),
+#                 email_address=request.POST.get('email_address'),
+#                 phone=request.POST.get('phone'),
+#                 total_amount=grand_total
+
+#         )
+
+#         for item in cart_items:
+#             OrderItem.objects.create(
+#                 order=order,
+#                 product=item.product,
+#                 quantity=item.quantity,
+#                 price=item.product.price
+#             )
+
+        
+#         cart_items.delete()
+
+      
+#         client = razorpay.Client(
+#             auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+#         )
+#         payment = client.order.create({
+#             "amount": int(grand_total * 100),
+#             "currency": "INR",
+#             "payment_capture": 1
+#         })
+#         order.razorpay_order_id = payment['id']
+#         order.save()
+
+#         return render(request,'payment.html', {
+#             'order':order,
+#             'order_items':order.orderitem_set.all(),
+#             'razorpay_key':settings.RAZORPAY_KEY_ID,
+#             'amount':int(grand_total * 100)
+#         })
+#     return render(request, 'checkout.html',{
+#         'cart_items': cart_items,
+#         'total': total,
+#         'delivery_charge': delivery_charge
+#     })
+
+
 @login_required(login_url='login')
 def checkout(request):
-    cart=get_object_or_404(Cart, user=request.user)
-    cart_items=Cartitem.objects.filter(cart=cart)
+    product_id = request.GET.get('product_id')
 
-    if not cart_items.exists():
-        return redirect('cart')
-    
-    total= sum(item.product.price * item.quantity for item in cart_items)
-    delivery_charge=50
-    grand_total=total+delivery_charge
+    # 👉 BUY NOW FLOW
+    if product_id:
+        product = get_object_or_404(Product, id=product_id)
+        cart_items = [{
+            'product': product,
+            'quantity': 1
+        }]
+        is_buy_now = True
 
+    # 👉 CART FLOW
+    else:
+        cart = get_object_or_404(Cart, user=request.user)
+        cart_items = Cartitem.objects.filter(cart=cart)
 
+        if not cart_items.exists():
+            return redirect('cart')
+
+        is_buy_now = False
+
+    # ✅ TOTAL CALCULATION
+    total = sum(
+        item['product'].price * item['quantity']
+        if isinstance(item, dict)
+        else item.product.price * item.quantity
+        for item in cart_items
+    )
+
+    delivery_charge = 50
+    grand_total = total + delivery_charge
+
+    # ✅ ORDER CREATION
     if request.method == "POST":
-        order=Order.objects.create(
-                user=request.user,
-                first_name=request.POST.get('first_name'),
-                last_name=request.POST.get('last_name'),
-                Street_address=request.POST.get('street_address'),
-                city=request.POST.get('city'),
-                state=request.POST.get('state'),
-                zip_code=request.POST.get('zip_code'),
-                country=request.POST.get('country'),
-                email_address=request.POST.get('email_address'),
-                phone=request.POST.get('phone'),
-                total_amount=grand_total
-
+        order = Order.objects.create(
+            user=request.user,
+            first_name=request.POST.get('first_name'),
+            last_name=request.POST.get('last_name'),
+            Street_address=request.POST.get('street_address'),
+            city=request.POST.get('city'),
+            state=request.POST.get('state'),
+            zip_code=request.POST.get('zip_code'),
+            country=request.POST.get('country'),
+            email_address=request.POST.get('email_address'),
+            phone=request.POST.get('phone'),
+            total_amount=grand_total
         )
 
         for item in cart_items:
-            OrderItem.objects.create(
-                order=order,
-                product=item.product,
-                quantity=item.quantity,
-                price=item.product.price
-            )
+            if isinstance(item, dict):  # BUY NOW
+                OrderItem.objects.create(
+                    order=order,
+                    product=item['product'],
+                    quantity=item['quantity'],
+                    price=item['product'].price
+                )
+            else:  # CART
+                OrderItem.objects.create(
+                    order=order,
+                    product=item.product,
+                    quantity=item.quantity,
+                    price=item.product.price
+                )
 
-        
-        cart_items.delete()
+        # ❗ Only clear cart if normal cart checkout
+        if not is_buy_now:
+            cart_items.delete()
 
-      
+        # Razorpay
         client = razorpay.Client(
             auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
         )
@@ -204,21 +299,22 @@ def checkout(request):
             "currency": "INR",
             "payment_capture": 1
         })
+
         order.razorpay_order_id = payment['id']
         order.save()
 
-        return render(request,'payment.html', {
-            'order':order,
-            'order_items':order.orderitem_set.all(),
-            'razorpay_key':settings.RAZORPAY_KEY_ID,
-            'amount':int(grand_total * 100)
+        return render(request, 'payment.html', {
+            'order': order,
+            'order_items': order.orderitem_set.all(),
+            'razorpay_key': settings.RAZORPAY_KEY_ID,
+            'amount': int(grand_total * 100)
         })
-    return render(request, 'checkout.html',{
+
+    return render(request, 'checkout.html', {
         'cart_items': cart_items,
         'total': total,
         'delivery_charge': delivery_charge
     })
-
 @csrf_exempt
 @login_required(login_url='login')
 def payment_success(request):
